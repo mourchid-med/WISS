@@ -1,0 +1,42 @@
+{% extends "auth_base.html" %}
+{% block title %}Codes de secours{% endblock %}
+{% block content %}
+<div class="card auth-card auth-card-wide">
+    <div class="auth-card-header">
+        <span class="auth-step-badge">Dernière étape</span>
+        <h1 class="auth-title">Sauvegardez vos codes de secours</h1>
+    </div>
+
+    <div class="flash-alert flash-warning" style="margin-bottom: var(--sp-5);">
+        <span class="flash-icon">{{ icons.icon('alert-triangle', 16) }}</span>
+        <span>Ces codes ne s'affichent <strong>qu'une seule fois</strong>. Si vous perdez l'accès à votre application 2FA, ils seront votre unique moyen de connexion.</span>
+    </div>
+
+    <div class="backup-codes-grid">
+        {% for code in backup_codes %}
+            <div class="backup-code mono">{{ code }}</div>
+        {% endfor %}
+    </div>
+
+    <div class="auth-form" style="margin-top: var(--sp-5);">
+        <button type="button" class="btn btn-outline btn-block" onclick="wissCopyAll()">
+            {{ icons.icon('copy', 15) }} Copier tous les codes
+        </button>
+        <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-block" style="margin-top: var(--sp-3);">
+            {{ icons.icon('check', 15) }} J'ai copié mes codes — Aller à la connexion
+        </a>
+    </div>
+</div>
+
+<script>
+function wissCopyAll() {
+    const codes = Array.from(document.querySelectorAll('.backup-code')).map(el => el.textContent.trim()).join('\n');
+    navigator.clipboard.writeText(codes).then(() => {
+        const btn = event.currentTarget;
+        const original = btn.innerHTML;
+        btn.innerHTML = '{{ icons.icon("check", 15) }} Copié !';
+        setTimeout(() => { btn.innerHTML = original; }, 1800);
+    });
+}
+</script>
+{% endblock %}

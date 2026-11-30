@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% import '_icons.html' as icons %}
+{% block title %}Rapports{% endblock %}
+{% block page_eyebrow %}{{ icons.icon('file-text', 13) }} Export &amp; Audit{% endblock %}
+{% block page_title %}Rapports de sécurité{% endblock %}
+{% block page_subtitle %}<div class="page-subtitle">Génération de rapports PDF à partir du dernier scan en mémoire</div>{% endblock %}
+
+{% block content %}
+
+<div class="grid grid-2">
+    <div class="card">
+        <div class="card-header"><span class="card-title">{{ icons.icon('file-text') }} Rapport d'audit instantané</span></div>
+        <p class="card-desc">
+            Génère un PDF avec le score global actuel et le détail de tous les réseaux
+            détectés lors du dernier cycle de scan.
+        </p>
+        <a href="/export/pdf" class="btn btn-primary">{{ icons.icon('download', 15) }} Télécharger le rapport PDF</a>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><span class="card-title">{{ icons.icon('chart-bar') }} Rapport comparatif</span></div>
+        <p class="card-desc">
+            Compare le score de sécurité moyen entre deux horodatages (format HH:MM:SS).
+        </p>
+        <div style="display: flex; flex-direction: column; gap: var(--sp-3); margin-bottom: var(--sp-4);">
+            <div>
+                <label class="field-label" for="time1">Heure de référence</label>
+                <input type="text" id="time1" class="text-field" placeholder="ex : 10:00:00">
+            </div>
+            <div>
+                <label class="field-label" for="time2">Heure de comparaison</label>
+                <input type="text" id="time2" class="text-field" placeholder="ex : 14:00:00">
+            </div>
+        </div>
+        <button class="btn btn-outline" onclick="downloadComparison()">{{ icons.icon('download', 15) }} Générer le rapport comparatif</button>
+        <div id="comparison-status" style="margin-top: var(--sp-3); font-size: 0.82rem; color: var(--text-dim);"></div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function downloadComparison() {
+    const t1 = document.getElementById('time1').value.trim();
+    const t2 = document.getElementById('time2').value.trim();
+    const status = document.getElementById('comparison-status');
+
+    if (!t1 || !t2) {
+        status.style.color = 'var(--critical)';
+        status.innerText = 'Renseignez les deux horodatages avant de générer le rapport.';
+        return;
+    }
+
+    status.style.color = 'var(--text-dim)';
+    status.innerText = 'Génération du rapport en cours...';
+    window.location.href = `/export/pdf-comparison?time1=${encodeURIComponent(t1)}&time2=${encodeURIComponent(t2)}`;
+    setTimeout(() => { status.innerText = 'Téléchargement lancé.'; }, 1200);
+}
+</script>
+{% endblock %}

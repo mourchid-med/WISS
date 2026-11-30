@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>500 — Erreur serveur — WISS</title>
+    <link rel="icon" type="image/webp" href="{{ url_for('static', filename='img/company-logo.webp') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+</head>
+<body class="auth-body">
+<div class="auth-shell">
+    <div class="auth-aurora"></div>
+    <div class="auth-card-wrap" style="max-width: 460px;">
+        <div class="auth-brand">
+            <img src="{{ url_for('static', filename='img/company-logo.webp') }}" alt="Trac Imex" class="auth-brand-logo">
+            <div class="auth-brand-text">
+                <span class="brand-title">WISS</span>
+                <span class="brand-subtitle">by Trac Imex</span>
+            </div>
+        </div>
+        <div class="card auth-card" style="text-align: center;">
+            <div class="auth-step-badge" style="background: var(--critical-dim); border-color: var(--critical-border); color: var(--critical);">Erreur 500</div>
+            <h1 class="auth-title">Erreur interne du serveur</h1>
+            <p class="auth-subtitle" style="margin-bottom: var(--sp-6);">Une erreur inattendue est survenue lors du traitement de votre requête. L'équipe technique en a été informée.</p>
+            <a href="/login" class="btn btn-primary btn-block">Retour à la connexion</a>
+        </div>
+    </div>
+</div>
+</body>
+</html>

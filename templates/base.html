@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}WISS{% endblock %} — Wireless Intrusion Security System</title>
+
+    <!-- Favicon & Ressources -->
+    <link rel="icon" type="image/webp" href="{{ url_for('static', filename='img/company-logo.webp') }}">
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <!-- Styles CSS & Socket.IO -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+    <script src="{{ url_for('static', filename='socket.io.min.js') }}"></script>
+
+    <style>
+        /* --- Style & Fix du Bouton Thème --- */
+        #theme-toggle {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            border-radius: 8px;
+            background: var(--surface-2, rgba(255, 255, 255, 0.05));
+            border: 1px solid var(--border, rgba(255, 255, 255, 0.15));
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        /* Forcer la couleur contrastée selon le thème actif */
+        [data-theme="dark"] #theme-toggle {
+            color: #fbbf24 !important; /* Jaune doré très visible sur fond sombre */
+        }
+
+        [data-theme="light"] #theme-toggle {
+            color: #0f172a !important; /* Sombre très visible sur fond clair */
+        }
+
+        #theme-toggle:hover {
+            background: var(--surface-3, rgba(255, 255, 255, 0.1));
+            border-color: var(--brand, #3b82f6);
+        }
+
+        .theme-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: inherit;
+        }
+
+        .theme-icon svg {
+            width: 20px;
+            height: 20px;
+            stroke: currentColor !important;
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        /* --- Style Switch Mot de Passe --- */
+        .toggle-pw-container {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 8px;
+        }
+
+        .toggle-pw-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            user-select: none;
+            padding: 6px 14px;
+            background: var(--surface-2, #1e293b);
+            border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+            border-radius: 9999px;
+            transition: all 0.2s ease;
+        }
+
+        .toggle-pw-label:hover {
+            border-color: var(--brand, #3b82f6);
+            background: var(--surface-3, #334155);
+        }
+
+        .toggle-pw-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+            transition: opacity 0.2s ease, transform 0.2s ease, color 0.2s ease;
+            color: var(--text-dim, #94a3b8);
+        }
+
+        .icon-off { opacity: 1; transform: scale(1); }
+        .icon-on { opacity: 0.3; transform: scale(0.85); }
+
+        .toggle-pw-switch-wrap {
+            position: relative;
+            width: 42px;
+            height: 22px;
+            display: inline-block;
+        }
+
+        .toggle-pw-checkbox {
+            opacity: 0;
+            width: 0;
+            height: 0;
+            position: absolute;
+        }
+
+        .toggle-pw-slider {
+            position: absolute;
+            inset: 0;
+            background-color: var(--surface-3, #475569);
+            border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+            border-radius: 9999px;
+            transition: 0.25s ease;
+        }
+
+        .toggle-pw-slider::before {
+            content: "";
+            position: absolute;
+            height: 16px;
+            width: 16px;
+            left: 2px;
+            bottom: 2px;
+            background-color: #94a3b8;
+            border-radius: 50%;
+            transition: 0.25s ease;
+        }
+
+        .toggle-pw-checkbox:checked + .toggle-pw-slider {
+            background-color: rgba(59, 130, 246, 0.2);
+            border-color: var(--brand, #3b82f6);
+        }
+
+        .toggle-pw-checkbox:checked + .toggle-pw-slider::before {
+            transform: translateX(20px);
+            background-color: var(--brand, #3b82f6);
+            box-shadow: 0 0 10px var(--brand, #3b82f6);
+        }
+
+        .toggle-pw-label:has(.toggle-pw-checkbox:checked) .icon-off {
+            opacity: 0.3;
+            transform: scale(0.85);
+        }
+
+        .toggle-pw-label:has(.toggle-pw-checkbox:checked) .icon-on {
+            opacity: 1;
+            transform: scale(1.1);
+            color: var(--brand, #3b82f6);
+        }
+
+        .toggle-pw-text {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-dim, #94a3b8);
+            min-width: 60px;
+        }
+
+        .toggle-pw-label:has(.toggle-pw-checkbox:checked) .toggle-pw-text {
+            color: var(--brand, #3b82f6);
+        }
+    </style>
+
+    <!-- Anti-Flicker Script -->
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem('wiss-theme') || 'dark';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+        })();
+    </script>
+
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+{% import '_icons.html' as icons %}
+
+<div class="app-shell">
+    <!-- Barre Latérale (Sidebar) -->
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-mark">
+                <img src="{{ url_for('static', filename='img/company-logo.webp') }}" alt="Trac Imex" class="brand-mark-img">
+            </div>
+            <div class="brand-text">
+                <span class="brand-title">WISS</span>
+                <span class="brand-subtitle">by Trac Imex</span>
+            </div>
+        </div>
+
+        <nav class="nav">
+            <span class="nav-section-label">Surveillance</span>
+
+            <a class="nav-item {{ 'active' if request.path == '/' else '' }}" href="/">
+                <span class="nav-icon">{{ icons.icon('grid') }}</span>
+                <span>Dashboard</span>
+            </a>
+            <a class="nav-item {{ 'active' if request.path == '/networks' else '' }}" href="/networks">
+                <span class="nav-icon">{{ icons.icon('wifi') }}</span>
+                <span>Réseaux</span>
+            </a>
+            <a class="nav-item {{ 'active' if request.path == '/portscan' else '' }}" href="/portscan">
+                <span class="nav-icon">{{ icons.icon('server') }}</span>
+                <span>Audit Passerelle</span>
+            </a>
+            <a class="nav-item {{ 'active' if request.path == '/heatmap' else '' }}" href="/heatmap">
+                <span class="nav-icon">{{ icons.icon('radar') }}</span>
+                <span>Radar &amp; Heatmap</span>
+            </a>
+
+            <span class="nav-section-label">Analyse</span>
+
+            <a class="nav-item {{ 'active' if request.path == '/alerts' else '' }}" href="/alerts">
+                <span class="nav-icon">{{ icons.icon('bell') }}</span>
+                <span>Alertes</span>
+            </a>
+            <a class="nav-item {{ 'active' if request.path == '/honeypot' else '' }}" href="/honeypot">
+                <span class="nav-icon">{{ icons.icon('target') }}</span>
+                <span>Honeypot</span>
+            </a>
+            <a class="nav-item {{ 'active' if request.path == '/trends' else '' }}" href="/trends">
+                <span class="nav-icon">{{ icons.icon('chart-line') }}</span>
+                <span>Tendances</span>
+            </a>
+            <a class="nav-item {{ 'active' if request.path.startswith('/reports') else '' }}" href="/reports">
+                <span class="nav-icon">{{ icons.icon('file-text') }}</span>
+                <span>Rapports</span>
+            </a>
+
+            {% if session.get('authenticated') %}
+            <span class="nav-section-label">Compte</span>
+            <a class="nav-item {{ 'active' if request.path == '/profile' else '' }}" href="{{ url_for('profile.index') }}">
+                <span class="nav-icon">{{ icons.icon('user') }}</span>
+                <span>Mon profil</span>
+            </a>
+            {% endif %}
+        </nav>
+
+        <div class="sidebar-live">
+            <span class="pulse-dot" id="global-conn-dot"></span>
+            <span class="conn-label" id="global-conn-label">Connexion en direct</span>
+        </div>
+
+        {% if session.get('authenticated') %}
+        <div class="sidebar-footer">
+            <a href="{{ url_for('profile.index') }}" class="sidebar-user {{ 'active' if request.path == '/profile' else '' }}">
+                <span class="sidebar-user-avatar">{{ icons.icon('user', 16) }}</span>
+                <span class="sidebar-user-meta">
+                    <span class="sidebar-user-name">Administrateur</span>
+                    <span class="sidebar-user-role">Session sécurisée</span>
+                </span>
+            </a>
+            <form method="POST" action="{{ url_for('auth.logout') }}" class="sidebar-logout-form">
+                <button type="submit" class="btn-icon-ghost" title="Déconnexion" aria-label="Déconnexion">
+                    {{ icons.icon('log-out', 16) }}
+                </button>
+            </form>
+        </div>
+        {% endif %}
+    </aside>
+
+    <!-- Zone Principale (Main) -->
+    <div class="main">
+        <div class="topbar">
+            <div>
+                <div class="page-eyebrow">{% block page_eyebrow %}WISS{% endblock %}</div>
+                <div class="page-title">{% block page_title %}{% endblock %}</div>
+                {% block page_subtitle %}{% endblock %}
+            </div>
+
+            <div class="topbar-actions" style="display: flex; align-items: center; gap: 10px;">
+                {% block topbar_actions %}{% endblock %}
+                
+                <!-- Toggle Thème (Dark / Light) avec SVG natifs -->
+                <div class="toolbar-group">
+                    <button type="button" class="btn btn-ghost btn-icon" id="theme-toggle" onclick="toggleTheme()" title="Changer de thème" aria-label="Changer de thème">
+                        <span id="theme-icon-sun" class="theme-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+                        </span>
+                        <span id="theme-icon-moon" class="theme-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                        </span>
+                    </button>
+                </div>
+
+                {% if session.get('authenticated') %}
+                <div class="toolbar-group">
+                    <a href="{{ url_for('profile.index') }}" class="btn btn-ghost btn-icon" title="Mon profil" aria-label="Mon profil">
+                        {{ icons.icon('user', 18) }}
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Contenu Dynamique & Messages Flash -->
+        <div class="content">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% if messages %}
+                <div class="flash-stack">
+                {% for cat, msg in messages %}
+                    <div class="flash-alert flash-{{ cat }}">
+                        <span class="flash-icon">{{ icons.icon('check-circle', 16) if cat == 'success' else icons.icon('alert-triangle', 16) }}</span>
+                        <span>{{ msg }}</span>
+                        <button type="button" class="flash-close" onclick="this.parentElement.remove()" aria-label="Fermer">{{ icons.icon('x', 13) }}</button>
+                    </div>
+                {% endfor %}
+                </div>
+              {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+</div>
+
+<!-- Widget Assistant WISS -->
+<button id="assistant-toggle" aria-label="Ouvrir l'assistant WISS" onclick="toggleAssistant()">
+    {{ icons.icon('message', 22) }}
+</button>
+
+<div id="assistant-panel">
+    <div class="assistant-header">
+        <span class="nav-icon">{{ icons.icon('shield', 16) }}</span> Assistant WISS
+    </div>
+    <div class="chat-box" id="chat-box">
+        <div class="chat-msg bot">Bonjour ! Posez-moi une question sur l'état de votre réseau.</div>
+    </div>
+    <div class="chat-input-row">
+        <input type="text" id="chat-input" placeholder="Ex : combien d'alertes aujourd'hui ?" onkeypress="if(event.key==='Enter') sendQuestion()">
+        <button onclick="sendQuestion()" aria-label="Envoyer">{{ icons.icon('send', 15) }}</button>
+    </div>
+</div>
+
+<!-- Scripts Globaux -->
+<script src="{{ url_for('static', filename='js/assistant.js') }}"></script>
+<script src="{{ url_for('static', filename='js/socket-status.js') }}"></script>
+<script src="{{ url_for('static', filename='js/animate.js') }}"></script>
+
+<!-- Logique Switcher de Thème -->
+<script>
+    function updateThemeUI(theme) {
+        const sunIcon = document.getElementById('theme-icon-sun');
+        const moonIcon = document.getElementById('theme-icon-moon');
+        
+        if (!sunIcon || !moonIcon) return;
+
+        if (theme === 'light') {
+            sunIcon.style.setProperty('display', 'none', 'important');
+            moonIcon.style.setProperty('display', 'inline-flex', 'important');
+        } else {
+            sunIcon.style.setProperty('display', 'inline-flex', 'important');
+            moonIcon.style.setProperty('display', 'none', 'important');
+        }
+    }
+
+    function toggleTheme() {
+        const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
+        const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+        
+        document.documentElement.setAttribute('data-theme', newTheme);
+        localStorage.setItem('wiss-theme', newTheme);
+        updateThemeUI(newTheme);
+    }
+
+    (function initTheme() {
+        const activeTheme = localStorage.getItem('wiss-theme') || 'dark';
+        document.documentElement.setAttribute('data-theme', activeTheme);
+        updateThemeUI(activeTheme);
+    })();
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const activeTheme = document.documentElement.getAttribute('data-theme') || 'dark';
+        updateThemeUI(activeTheme);
+    });
+
+    function togglePasswordVisibility(inputId, checkbox, textId) {
+        const input = document.getElementById(inputId);
+        const textLabel = document.getElementById(textId);
+
+        if (!input) return;
+
+        if (checkbox.checked) {
+            input.type = 'text';
+            if (textLabel) textLabel.textContent = 'Masquer';
+        } else {
+            input.type = 'password';
+            if (textLabel) textLabel.textContent = 'Afficher';
+        }
+    }
+</script>
+
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

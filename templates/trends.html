@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% import '_icons.html' as icons %}
+{% block title %}Tendances{% endblock %}
+{% block page_eyebrow %}{{ icons.icon('chart-line', 13) }} Analyse historique{% endblock %}
+{% block page_title %}Tendances de sécurité{% endblock %}
+{% block page_subtitle %}<div class="page-subtitle">Évolution du score global sur les derniers cycles de scan</div>{% endblock %}
+
+{% block topbar_actions %}
+<button class="btn btn-outline" onclick="loadTrends()">{{ icons.icon('refresh', 15) }} Actualiser</button>
+{% endblock %}
+
+{% block content %}
+
+<div class="grid grid-3" style="margin-bottom: var(--sp-5);">
+    <div class="stat-card">
+        <div class="stat-head"><span class="stat-label">SSID uniques observés</span><span class="stat-icon">{{ icons.icon('wifi', 15) }}</span></div>
+        <div class="stat-value" id="stat-unique-ssids">—</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-head"><span class="stat-label">Anomalies cumulées</span><span class="stat-icon">{{ icons.icon('alert-triangle', 15) }}</span></div>
+        <div class="stat-value critical" id="stat-total-anomalies">—</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-head"><span class="stat-label">Score moyen (fenêtre affichée)</span><span class="stat-icon">{{ icons.icon('shield', 15) }}</span></div>
+        <div class="stat-value brand" id="stat-avg-score">—</div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header"><span class="card-title">{{ icons.icon('chart-line') }} Évolution du score global</span></div>
+    <canvas id="trendChart" height="80"></canvas>
+</div>
+
+<div class="card" style="margin-top: var(--sp-5);">
+    <div class="card-header"><span class="card-title">{{ icons.icon('chart-bar') }} Anomalies par cycle</span></div>
+    <canvas id="anomalyChart" height="80"></canvas>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='chart.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/trends.js') }}"></script>
+{% endblock %}

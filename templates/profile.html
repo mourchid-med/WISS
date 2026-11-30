@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% import '_icons.html' as icons %}
+{% block title %}Mon profil{% endblock %}
+{% block page_eyebrow %}{{ icons.icon('user', 13) }} Compte{% endblock %}
+{% block page_title %}Mon profil{% endblock %}
+{% block page_subtitle %}<div class="page-subtitle">Sécurité du compte administrateur &amp; session en cours</div>{% endblock %}
+
+{% block topbar_actions %}
+<form method="POST" action="{{ url_for('auth.logout') }}">
+    <button type="submit" class="btn btn-danger-outline">{{ icons.icon('log-out', 15) }} Se déconnecter</button>
+</form>
+{% endblock %}
+
+{% block content %}
+
+<div class="card" style="margin-bottom: var(--sp-5);">
+    <div class="profile-header">
+        <div class="profile-avatar">{{ icons.icon('user', 28) }}</div>
+        <div>
+            <div class="profile-header-name">Administrateur WISS</div>
+            <div class="profile-header-sub">
+                Compte unique &middot; créé le
+                <span class="mono">{{ created_at or 'inconnu' }}</span>
+            </div>
+        </div>
+        <span class="badge badge-ok" style="margin-left: auto;">{{ icons.icon('shield', 11) }} 2FA activée</span>
+    </div>
+
+    <div class="session-detail-grid">
+        <div>
+            <div class="session-detail-label">Adresse IP de connexion</div>
+            <div class="session-detail-value">{{ ip_address }}</div>
+        </div>
+        <div>
+            <div class="session-detail-label">Session persistante</div>
+            <div class="session-detail-value">{{ 'Oui' if session_permanent else 'Non' }}</div>
+        </div>
+        <div style="grid-column: 1 / -1;">
+            <div class="session-detail-label">Navigateur / agent</div>
+            <div class="session-detail-value" style="word-break: break-all;">{{ user_agent }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="grid grid-2" style="margin-bottom: var(--sp-5);">
+    <div class="card">
+        <div class="card-header"><span class="card-title">{{ icons.icon('lock') }} Sécurité du compte</span></div>
+
+        <div class="security-item">
+            <span class="security-item-icon">{{ icons.icon('key', 16) }}</span>
+            <div class="security-item-body">
+                <div class="security-item-title">Mot de passe administrateur</div>
+                <div class="security-item-desc">Dernière modification lors de la configuration initiale.</div>
+            </div>
+            <span class="badge badge-ok">{{ icons.icon('check', 11) }} Actif</span>
+        </div>
+
+        <div class="security-item">
+            <span class="security-item-icon">{{ icons.icon('shield', 16) }}</span>
+            <div class="security-item-body">
+                <div class="security-item-title">Authentification à deux facteurs (TOTP)</div>
+                <div class="security-item-desc">Application d'authentification liée à ce compte.</div>
+            </div>
+            <span class="badge badge-ok">{{ icons.icon('check', 11) }} Activée</span>
+        </div>
+
+        <div class="security-item">
+            <span class="security-item-icon">{{ icons.icon('archive', 16) }}</span>
+            <div class="security-item-body">
+                <div class="security-item-title">Codes de secours</div>
+                <div class="security-item-desc">Utilisables une seule fois chacun en cas de perte du 2FA.</div>
+            </div>
+            <span class="badge {{ 'badge-warning' if backup_codes_remaining <= 2 else 'badge-info' }}">
+                {{ backup_codes_remaining }} restant{{ 's' if backup_codes_remaining != 1 else '' }}
+            </span>
+        </div>
+
+        <div class="security-item">
+            <span class="security-item-icon">{{ icons.icon('lock', 16) }}</span>
+            <div class="security-item-body">
+                <div class="security-item-title">Protection anti-force brute</div>
+                <div class="security-item-desc">Verrouillage automatique après 5 tentatives échouées.</div>
+            </div>
+            <span class="badge badge-ok">{{ icons.icon('check', 11) }} Active</span>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><span class="card-title">{{ icons.icon('activity') }} Activité récente</span></div>
+        {% if recent_events %}
+        <div class="feed" style="height: 260px;">
+            {% for line in recent_events %}
+                <span class="feed-line {{ 'critical' if 'FAILED' in line or 'CRITICAL' in line else ('warning' if 'WARNING' in line else 'info') }}">{{ line }}</span>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">{{ icons.icon('clock', 20) }}<br>Aucune activité enregistrée pour le moment.</div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="danger-zone">
+    <div>
+        <div class="danger-zone-title">Terminer la session en cours</div>
+        <div class="danger-zone-desc">Vous serez déconnecté de WISS sur cet appareil et devrez vous ré-authentifier (mot de passe + 2FA).</div>
+    </div>
+    <form method="POST" action="{{ url_for('auth.logout') }}">
+        <button type="submit" class="btn btn-danger">{{ icons.icon('log-out', 15) }} Se déconnecter</button>
+    </form>
+</div>
+
+{% endblock %}

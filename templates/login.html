@@ -1,0 +1,55 @@
+{% extends "auth_base.html" %}
+{% block title %}Connexion{% endblock %}
+{% block content %}
+<div class="card auth-card">
+    <div class="auth-card-header">
+        <span class="auth-step-badge">Étape {{ step }} / 2</span>
+        <h1 class="auth-title">{% if step == 1 %}Connexion administrateur{% else %}Vérification 2FA{% endif %}</h1>
+        <p class="auth-subtitle">
+            {% if step == 1 %}
+                Entrez votre mot de passe pour accéder au tableau de bord WISS.
+            {% else %}
+                Entrez le code généré par votre application d'authentification, ou un code de secours.
+            {% endif %}
+        </p>
+    </div>
+
+    <div class="auth-steps">
+        <div class="auth-step-dot {{ 'done' if step > 1 else 'active' }}">1</div>
+        <div class="auth-step-line {{ 'done' if step > 1 else '' }}"></div>
+        <div class="auth-step-dot {{ 'active' if step == 2 else '' }}">2</div>
+    </div>
+
+    {% if step == 1 %}
+    <form method="POST" action="{{ url_for('auth.login') }}" class="auth-form">
+        <input type="hidden" name="step" value="1">
+        <div class="field-group">
+            <label class="field-label" for="password">Mot de passe administrateur</label>
+            <div class="input-icon-wrap">
+                <span class="input-icon">{{ icons.icon('lock', 16) }}</span>
+                <input type="password" id="password" name="password" class="text-field with-icon" autofocus required placeholder="••••••••••">
+                <button type="button" class="input-toggle" data-toggle-for="password" aria-label="Afficher le mot de passe">{{ icons.icon('eye', 16) }}</button>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">
+            Continuer vers la 2FA {{ icons.icon('arrow-right', 15) }}
+        </button>
+    </form>
+    {% else %}
+    <form method="POST" action="{{ url_for('auth.login') }}" class="auth-form">
+        <input type="hidden" name="step" value="2">
+        <div class="field-group">
+            <label class="field-label" for="2fa_code">Code TOTP ou code de secours</label>
+            <div class="input-icon-wrap">
+                <span class="input-icon">{{ icons.icon('key', 16) }}</span>
+                <input type="text" id="2fa_code" name="2fa_code" class="text-field with-icon otp-input" placeholder="123456 ou XXXX-XXXX" autofocus required autocomplete="off" inputmode="text">
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">
+            {{ icons.icon('check', 15) }} Se connecter
+        </button>
+        <a href="{{ url_for('auth.login') }}" class="auth-back-link">{{ icons.icon('arrow-right', 13) }} Recommencer</a>
+    </form>
+    {% endif %}
+</div>
+{% endblock %}

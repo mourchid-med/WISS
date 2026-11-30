@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% import '_icons.html' as icons %}
+{% block title %}Réseaux{% endblock %}
+{% block page_eyebrow %}{{ icons.icon('wifi', 13) }} Inventaire{% endblock %}
+{% block page_title %}Réseaux Wi-Fi à portée{% endblock %}
+{% block page_subtitle %}<div class="page-subtitle"><span id="net-total-count">0</span> réseau(x) détecté(s) au dernier cycle de scan</div>{% endblock %}
+
+{% block topbar_actions %}
+<div class="toolbar-group">
+    <div class="search-field">
+        <span class="search-icon">{{ icons.icon('search', 15) }}</span>
+        <input type="text" id="search-input" placeholder="Rechercher un SSID ou BSSID..." oninput="applyFilters()">
+    </div>
+    <select id="filter-status" class="field-select" onchange="applyFilters()">
+        <option value="all">Tous les statuts</option>
+        <option value="anomaly">Anomalies uniquement</option>
+        <option value="ok">Conformes uniquement</option>
+    </select>
+</div>
+{% endblock %}
+
+{% block content %}
+
+<div id="sim-banner" class="info-banner">
+    {{ icons.icon('zap', 16) }} Mode démonstration — aucune carte Wi-Fi détectée, réseaux simulés à titre d'exemple.
+</div>
+
+<div class="card">
+    <div class="table-scroll">
+    <table>
+        <thead>
+            <tr>
+                <th>SSID</th><th>BSSID</th><th>Signal</th><th>Sécurité</th><th>Score</th><th>Statut</th>
+            </tr>
+        </thead>
+        <tbody id="network-table-body">
+            <tr><td colspan="6" class="empty-state">En attente du premier scan...</td></tr>
+        </tbody>
+    </table>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/networks.js') }}"></script>
+{% endblock %}

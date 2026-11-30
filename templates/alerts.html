@@ -1,0 +1,384 @@
+{% extends "base.html" %}
+{% import '_icons.html' as icons %}
+{% block title %}Alertes{% endblock %}
+{% block page_eyebrow %}{{ icons.icon('bell', 13) }} Journal de sécurité{% endblock %}
+{% block page_title %}Alertes &amp; Anomalies{% endblock %}
+{% block page_subtitle %}<div class="page-subtitle">Flux en direct + historique persistant des alertes réseau</div>{% endblock %}
+
+{% block topbar_actions %}
+<!-- Filtre par Durée / Période -->
+<select id="filter-period" class="field-select" onchange="applyFilters()">
+    <option value="15m">15 dernières min</option>
+    <option value="1h">Dernière heure</option>
+    <option value="24h">Dernières 24h</option>
+    <option value="all" selected>Toutes les dates</option>
+</select>
+
+<!-- Filtre par Sévérité -->
+<select id="filter-severity" class="field-select" onchange="applyFilters()">
+    <option value="all">Toutes sévérités</option>
+    <option value="CRITICAL">Critique</option>
+    <option value="WARNING">Avertissement</option>
+    <option value="INFO">Information</option>
+</select>
+
+<button class="btn btn-ghost" onclick="fetchAndRenderHistory()">{{ icons.icon('refresh', 15) }} Rafraîchir</button>
+{% endblock %}
+
+{% block content %}
+
+<style>
+    .alerts-container {
+        display: grid;
+        grid-template-columns: 1fr 1.2fr;
+        gap: var(--sp-4, 1.25rem);
+        align-items: start;
+    }
+
+    .table-scroll-fixed {
+        max-height: 520px;
+        overflow-y: auto;
+        border-radius: 8px;
+        border: 1px solid var(--border, rgba(0, 0, 0, 0.08));
+    }
+
+    .table-alerts {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.875rem;
+    }
+
+    .table-alerts th {
+        position: sticky;
+        top: 0;
+        background: var(--surface-2, #f8fafc);
+        z-index: 10;
+        padding: 10px 14px;
+        text-align: left;
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 0.725rem;
+        letter-spacing: 0.05em;
+        color: var(--text-dim, #64748b);
+        border-bottom: 1px solid var(--border, #e2e8f0);
+    }
+
+    .table-alerts td {
+        padding: 8px 14px;
+        border-bottom: 1px solid var(--border, #f1f5f9);
+        vertical-align: middle;
+    }
+
+    .table-alerts tbody tr:hover {
+        background-color: var(--surface-2, rgba(59, 130, 246, 0.04));
+    }
+
+    .time-cell {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.78rem;
+        white-space: nowrap;
+        color: var(--text-dim, #64748b);
+    }
+
+    .ssid-cell {
+        font-weight: 600;
+        color: var(--text-main, #0f172a);
+    }
+
+    .card-footer-pagination {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-top: var(--sp-3, 0.75rem);
+        margin-top: var(--sp-3, 0.75rem);
+        border-top: 1px solid var(--border, #e2e8f0);
+        font-size: 0.85rem;
+        color: var(--text-dim, #64748b);
+    }
+</style>
+
+<!-- Section Passerelle & Stats -->
+<div class="card" style="margin-bottom: var(--sp-5);">
+    <div class="card-header">
+        <span class="card-title">{{ icons.icon('shield') }} Surveillance ARP &amp; Passerelle</span>
+        <span class="badge badge-ok" id="arp-status-badge" style="display:none;">
+            <span class="pulse-dot" style="width:6px;height:6px;"></span> Active
+        </span>
+        <span class="badge badge-warning" id="arp-status-badge-inactive">Vérification...</span>
+    </div>
+
+    <div class="grid grid-3" style="margin-bottom: var(--sp-4);">
+        <div class="stat-card" style="padding: var(--sp-4) var(--sp-5);">
+            <div class="stat-label">Passerelle surveillée</div>
+            <div class="stat-value mono" style="font-size: 1.1rem;" id="arp-gw-ip">—</div>
+        </div>
+        <div class="stat-card" style="padding: var(--sp-4) var(--sp-5);">
+            <div class="stat-label">MAC de confiance</div>
+            <div class="stat-value mono brand" style="font-size: 1.1rem;" id="arp-gw-mac">—</div>
+        </div>
+        <div class="stat-card" style="padding: var(--sp-4) var(--sp-5);">
+            <div class="stat-label">Appareils observés</div>
+            <div class="stat-value" id="arp-hosts-count">—</div>
+        </div>
+    </div>
+
+    <a href="/devices" class="btn btn-outline">{{ icons.icon('monitor', 15) }} Voir tous les appareils {{ icons.icon('arrow-right', 14) }}</a>
+</div>
+
+<!-- Widgets Compteurs -->
+<div class="grid grid-3" style="margin-bottom: var(--sp-5);">
+    <div class="stat-card">
+        <div class="stat-head"><span class="stat-label">Alertes critiques</span><span class="stat-icon">{{ icons.icon('alert-triangle', 15) }}</span></div>
+        <div class="stat-value critical" id="count-critical">—</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-head"><span class="stat-label">Avertissements</span><span class="stat-icon">{{ icons.icon('alert-triangle', 15) }}</span></div>
+        <div class="stat-value warning" id="count-warning">—</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-head"><span class="stat-label">Total journalisé</span><span class="stat-icon">{{ icons.icon('archive', 15) }}</span></div>
+        <div class="stat-value" id="count-total">—</div>
+    </div>
+</div>
+
+<!-- Grille Principale (Flux + Historique) -->
+<div class="alerts-container">
+    <!-- Flux en Direct -->
+    <div class="card">
+        <div class="card-header">
+            <span class="card-title">{{ icons.icon('zap') }} Flux en direct</span>
+            <span class="pulse-dot"></span>
+        </div>
+        <div class="feed" id="live-feed" style="height: 520px; overflow-y: auto;">
+            <span class="feed-line system">[SYSTEM] En attente d'évènements en direct...</span>
+        </div>
+    </div>
+
+    <!-- Historique Persistant avec Pagination -->
+    <div class="card">
+        <div class="card-header">
+            <span class="card-title">{{ icons.icon('archive') }} Historique persistant</span>
+            <span class="badge" id="history-count-badge">0 alertes</span>
+        </div>
+        
+        <div class="table-scroll-fixed">
+            <table class="table-alerts">
+                <thead>
+                    <tr>
+                        <th style="width: 35%;">Date &amp; Heure</th>
+                        <th style="width: 25%;">SSID</th>
+                        <th style="width: 22%;">Détection</th>
+                        <th style="width: 18%;">Sévérité</th>
+                    </tr>
+                </thead>
+                <tbody id="history-table-body">
+                    <tr><td colspan="4" class="empty-state">Chargement du journal...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="card-footer-pagination">
+            <span id="page-indicator">Page 1 sur 1</span>
+            <div style="display: flex; gap: 6px;">
+                <button class="btn btn-ghost btn-sm" id="btn-prev" onclick="changePage(-1)" disabled>Précédent</button>
+                <button class="btn btn-ghost btn-sm" id="btn-next" onclick="changePage(1)" disabled>Suivant</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/alerts.js') }}"></script>
+<script src="{{ url_for('static', filename='js/arp.js') }}"></script>
+
+<script>
+var currentPage = 1;
+var itemsPerPage = 25;
+var rawAlertsData = [];
+var filteredAlertsData = [];
+
+// Parse l'horodatage ET applique le décalage +1h directement
+function parseAlertTimestamp(rawTime) {
+    if (!rawTime) return null;
+    var str = String(rawTime).trim();
+    
+    // Si la chaîne contient uniquement HH:MM:SS, on ajoute la date du jour
+    if (/^\d{2}:\d{2}:\d{2}$/.test(str)) {
+        var now = new Date();
+        var y = now.getFullYear();
+        var m = String(now.getMonth() + 1).padStart(2, '0');
+        var d = String(now.getDate()).padStart(2, '0');
+        str = y + '-' + m + '-' + d + 'T' + str;
+    } else {
+        str = str.replace(' ', 'T');
+    }
+
+    var parsedDate = new Date(str);
+    if (isNaN(parsedDate.getTime())) return null;
+
+    // Application du décalage de +1h (+3600000 ms) dès la conversion
+    return new Date(parsedDate.getTime() + (60 * 60 * 1000));
+}
+
+// Formatage lisible basé sur l'heure déjà ajustée
+function formatAndShiftTimestamp(rawTime) {
+    if (!rawTime || rawTime === '—') return '—';
+    
+    var dt = parseAlertTimestamp(rawTime);
+    if (dt) {
+        var day = String(dt.getDate()).padStart(2, '0');
+        var month = String(dt.getMonth() + 1).padStart(2, '0');
+        var year = dt.getFullYear();
+        var hours = String(dt.getHours()).padStart(2, '0');
+        var minutes = String(dt.getMinutes()).padStart(2, '0');
+        var seconds = String(dt.getSeconds()).padStart(2, '0');
+
+        return day + '/' + month + '/' + year + ' ' + hours + ':' + minutes + ':' + seconds;
+    }
+
+    return rawTime;
+}
+
+// Récupération des données réseau backend
+function fetchAndRenderHistory() {
+    fetch('/api/alerts')
+        .then(function(res) {
+            if (!res.ok) return fetch('/api/alerts/history');
+            return res;
+        })
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+            rawAlertsData = Array.isArray(data) ? data : (data.alerts || []);
+            
+            // Mise à jour des widgets de statistiques
+            var countTotal = document.getElementById('count-total');
+            var countCrit = document.getElementById('count-critical');
+            var countWarn = document.getElementById('count-warning');
+
+            if (countTotal) countTotal.textContent = rawAlertsData.length;
+            if (countCrit) countCrit.textContent = rawAlertsData.filter(function(a){ return a.severity === 'CRITICAL'; }).length;
+            if (countWarn) countWarn.textContent = rawAlertsData.filter(function(a){ return a.severity === 'WARNING'; }).length;
+
+            applyFilters();
+        })
+        .catch(function(err) {
+            console.warn("Erreur de chargement des alertes :", err);
+        });
+}
+
+// Algorithme de filtrage réactif
+function applyFilters() {
+    var periodEl = document.getElementById('filter-period');
+    var severityEl = document.getElementById('filter-severity');
+
+    var period = periodEl ? periodEl.value : 'all';
+    var severity = severityEl ? severityEl.value : 'all';
+    var now = new Date();
+
+    filteredAlertsData = rawAlertsData.filter(function(item) {
+        // 1. Filtrer par Sévérité
+        if (severity !== 'all') {
+            var itemSev = String(item.severity || '').toUpperCase();
+            if (itemSev !== severity.toUpperCase()) return false;
+        }
+
+        // 2. Filtrer par Période (calculé sur l'heure corrigée (+1h))
+        if (period !== 'all') {
+            var itemDate = parseAlertTimestamp(item.time || item.timestamp);
+            if (!itemDate) return true;
+
+            var diffMinutes = (now - itemDate) / (1000 * 60);
+
+            // Marge de tolérance de 5 min en cas d'avance d'horloge
+            if (diffMinutes < -5) return true;
+
+            if (period === '15m' && diffMinutes > 15) return false;
+            if (period === '1h' && diffMinutes > 60) return false;
+            if (period === '24h' && diffMinutes > 1440) return false;
+        }
+
+        return true;
+    });
+
+    currentPage = 1;
+    renderTable();
+}
+
+// Rendu du tableau et pagination
+function renderTable() {
+    var tbody = document.getElementById('history-table-body');
+    if (!tbody) return;
+
+    var totalPages = Math.ceil(filteredAlertsData.length / itemsPerPage) || 1;
+
+    if (currentPage > totalPages) currentPage = totalPages;
+    if (currentPage < 1) currentPage = 1;
+
+    var start = (currentPage - 1) * itemsPerPage;
+    var end = start + itemsPerPage;
+    var pageItems = filteredAlertsData.slice(start, end);
+
+    if (pageItems.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="empty-state" style="text-align:center; padding: 20px;">Aucune alerte enregistrée pour ces filtres</td></tr>';
+        document.getElementById('page-indicator').textContent = 'Page 0 sur 0';
+        document.getElementById('btn-prev').disabled = true;
+        document.getElementById('btn-next').disabled = true;
+        updateBadgeCount(0);
+        return;
+    }
+
+    var html = '';
+    pageItems.forEach(function(item) {
+        var formattedType = item.type || item.anomaly_type || 'Inconnu';
+        if (formattedType.indexOf('ISOLATION_FOREST') !== -1) formattedType = 'Anomalie ML';
+        else if (formattedType.indexOf('ZSCORE') !== -1 || formattedType.indexOf('SIGNAL') !== -1) formattedType = 'Anomalie Signal';
+
+        var rawTime = String(item.time || item.timestamp || '—');
+        var displayTime = formatAndShiftTimestamp(rawTime);
+        var sevClass = String(item.severity || 'info').toLowerCase();
+
+        html += '<tr>' +
+            '<td class="time-cell" title="Heure brute : ' + rawTime + '">' + displayTime + '</td>' +
+            '<td class="ssid-cell">' + (item.ssid || '—') + '</td>' +
+            '<td><span class="badge" style="font-size:0.75rem;">' + formattedType + '</span></td>' +
+            '<td><span class="badge badge-' + sevClass + '">' + (item.severity || 'INFO') + '</span></td>' +
+        '</tr>';
+    });
+
+    tbody.innerHTML = html;
+
+    document.getElementById('page-indicator').textContent = 'Page ' + currentPage + ' sur ' + totalPages;
+    document.getElementById('btn-prev').disabled = (currentPage === 1);
+    document.getElementById('btn-next').disabled = (currentPage === totalPages);
+
+    updateBadgeCount(filteredAlertsData.length);
+}
+
+function changePage(direction) {
+    currentPage += direction;
+    renderTable();
+}
+
+function updateBadgeCount(count) {
+    var badge = document.getElementById('history-count-badge');
+    if (badge) {
+        badge.textContent = count + ' alerte' + (count > 1 ? 's' : '');
+    }
+}
+
+// Interception pour mises à jour globales
+window.renderPaginatedTable = function(data) {
+    rawAlertsData = data || [];
+    applyFilters();
+};
+
+window.loadHistory = fetchAndRenderHistory;
+
+document.addEventListener('DOMContentLoaded', function() {
+    fetchAndRenderHistory();
+});
+</script>
+{% endblock %}

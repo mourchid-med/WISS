@@ -1,0 +1,62 @@
+{% extends "auth_base.html" %}
+{% block title %}Configuration initiale{% endblock %}
+{% block content %}
+<div class="card auth-card auth-card-wide">
+    <div class="auth-card-header">
+        <span class="auth-step-badge">Configuration initiale</span>
+        <h1 class="auth-title">Initialisation de l'administrateur</h1>
+        <p class="auth-subtitle">Configurez le compte administrateur unique de cette instance WISS. Ces étapes ne s'exécutent qu'une seule fois.</p>
+    </div>
+
+    <div class="setup-grid">
+        <div class="setup-col">
+            <div class="setup-step-label">{{ icons.icon('key', 14) }} 1. Scannez le QR Code</div>
+            <p class="card-desc" style="margin-bottom: var(--sp-3);">Utilisez Google Authenticator, Authy ou Bitwarden pour scanner ce code.</p>
+            <div id="qrcode" class="qr-wrap"></div>
+            <div class="secret-box">
+                <span class="secret-label">Secret manuel</span>
+                <code class="secret-value mono" id="totp-secret">{{ secret }}</code>
+                <button type="button" class="btn-icon-ghost" onclick="wissCopy('totp-secret')" title="Copier">{{ icons.icon('copy', 14) }}</button>
+            </div>
+        </div>
+
+        <div class="setup-col">
+            <div class="setup-step-label">{{ icons.icon('lock', 14) }} 2. Définissez votre mot de passe</div>
+            <form method="POST" action="{{ url_for('auth.setup') }}" class="auth-form">
+                <div class="field-group">
+                    <label class="field-label" for="password">Mot de passe (min. 8 caractères)</label>
+                    <div class="input-icon-wrap">
+                        <span class="input-icon">{{ icons.icon('lock', 16) }}</span>
+                        <input type="password" id="password" name="password" class="text-field with-icon" required minlength="8" placeholder="••••••••••">
+                        <button type="button" class="input-toggle" data-toggle-for="password" aria-label="Afficher le mot de passe">{{ icons.icon('eye', 16) }}</button>
+                    </div>
+                    <div class="pw-strength" id="pw-strength"><span></span></div>
+                </div>
+                <div class="field-group">
+                    <label class="field-label" for="confirm_password">Confirmez le mot de passe</label>
+                    <div class="input-icon-wrap">
+                        <span class="input-icon">{{ icons.icon('lock', 16) }}</span>
+                        <input type="password" id="confirm_password" name="confirm_password" class="text-field with-icon" required minlength="8" placeholder="••••••••••">
+                        <button type="button" class="input-toggle" data-toggle-for="confirm_password" aria-label="Afficher le mot de passe">{{ icons.icon('eye', 16) }}</button>
+                    </div>
+                    <span class="pw-match-hint" id="pw-match-hint"></span>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">
+                    {{ icons.icon('check', 15) }} Finaliser la configuration
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+    new QRCode(document.getElementById("qrcode"), {
+        text: "{{ totp_uri }}",
+        width: 168,
+        height: 168,
+        colorDark: "#0a0c10",
+        colorLight: "#eef1f6"
+    });
+</script>
+{% endblock %}

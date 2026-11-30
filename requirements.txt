@@ -1,0 +1,15 @@
+flask
+flask-socketio
+pywifi
+comtypes
+numpy
+scikit-learn
+reportlab
+requests
+ollama
+scapy
+manuf
+python-nmap
+pyotp>=2.9.0
+python-dotenv
+Flask-APScheduler==1.13.1

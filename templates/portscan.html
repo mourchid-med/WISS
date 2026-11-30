@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% import '_icons.html' as icons %}
+{% block title %}Audit Passerelle{% endblock %}
+{% block page_eyebrow %}{{ icons.icon('server', 13) }} Audit de sécurité{% endblock %}
+{% block page_title %}Audit de la passerelle{% endblock %}
+{% block page_subtitle %}<div class="page-subtitle">Scan de ports réel (Nmap) sur votre routeur — fonctionne quel que soit le réseau, même avec isolation Wi-Fi entre appareils</div>{% endblock %}
+
+{% block topbar_actions %}
+<button class="btn btn-primary" onclick="runScan()" id="scan-btn">{{ icons.icon('zap', 15) }} Lancer l'audit</button>
+{% endblock %}
+
+{% block content %}
+
+<div class="info-banner" id="nmap-unavailable-banner" style="display:none;">
+    {{ icons.icon('zap', 16) }} Nmap n'est pas disponible sur cette machine — installez-le depuis
+    <a href="https://nmap.org/download.html" target="_blank" rel="noopener" style="color: var(--info); text-decoration: underline;">nmap.org</a>,
+    puis <code class="mono">pip install python-nmap</code>.
+</div>
+
+<div id="scan-progress" class="alert-banner" style="background: var(--info-dim); border-color: var(--info-border); color: var(--info);">
+    {{ icons.icon('zap', 17) }} Audit en cours — ceci peut prendre 10 à 60 secondes selon les ports détectés...
+</div>
+
+<div class="grid grid-dashboard" style="margin-bottom: var(--sp-5);">
+    <div class="card">
+        <div class="card-header"><span class="card-title">{{ icons.icon('shield') }} Score de posture</span></div>
+        <div class="hero-score">
+            <div class="hero-ring">
+                <svg viewBox="0 0 160 160" width="168" height="168">
+                    <circle cx="80" cy="80" r="70" fill="none" stroke="var(--border)" stroke-width="10"/>
+                    <circle id="score-ring" cx="80" cy="80" r="70" fill="none" stroke="var(--brand)" stroke-width="10"
+                            stroke-linecap="round" stroke-dasharray="439.8" stroke-dashoffset="439.8"
+                            style="transition: stroke-dashoffset 0.6s var(--ease), stroke 0.4s var(--ease);"/>
+                </svg>
+                <div>
+                    <div class="hero-ring-value" id="score-val">--</div>
+                    <div class="hero-ring-max">/ 100</div>
+                </div>
+            </div>
+            <div class="hero-status" id="hero-status">
+                <span class="pulse-dot"></span> Aucun audit encore effectué
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-3" style="align-content: start;">
+        <div class="stat-card">
+            <div class="stat-head"><span class="stat-label">Cible auditée</span><span class="stat-icon">{{ icons.icon('server', 15) }}</span></div>
+            <div class="stat-value mono" style="font-size: 1.1rem;" id="scan-target">—</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-head"><span class="stat-label">Ports ouverts</span><span class="stat-icon">{{ icons.icon('monitor', 15) }}</span></div>
+            <div class="stat-value" id="ports-count">—</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-head"><span class="stat-label">Constats critiques</span><span class="stat-icon">{{ icons.icon('alert-triangle', 15) }}</span></div>
+            <div class="stat-value critical" id="critical-count">—</div>
+        </div>
+        <div class="stat-card" style="grid-column: span 3;">
+            <div class="stat-label">Dernier audit</div>
+            <div class="stat-value mono" style="font-size: 1rem;" id="scan-timestamp">Jamais exécuté</div>
+        </div>
+    </div>
+</div>
+
+<div class="card" style="margin-bottom: var(--sp-5);">
+    <div class="card-header"><span class="card-title">{{ icons.icon('archive') }} Détail des ports détectés</span></div>
+    <div class="table-scroll">
+    <table>
+        <thead>
+            <tr><th>Port</th><th>Service</th><th>Produit / Version</th><th>Sévérité</th><th>Explication</th></tr>
+        </thead>
+        <tbody id="findings-table-body">
+            <tr><td colspan="5" class="empty-state">Aucun audit exécuté pour le moment — cliquez sur "Lancer l'audit".</td></tr>
+        </tbody>
+    </table>
+    </div>
+</div>
+
+<!-- Section Recommandations de Durcissement -->
+<div class="card" id="recommendations-container" style="display: none;">
+    <div class="card-header">
+        <span class="card-title">{{ icons.icon('shield', 16) }} Recommandations de durcissement</span>
+    </div>
+    <div id="recommendations-list" style="padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem;">
+        <!-- Contenu alimenté dynamiquement par JS -->
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/portscan.js') }}"></script>
+{% endblock %}

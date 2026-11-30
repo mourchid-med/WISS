@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% import '_icons.html' as icons %}
+{% block title %}Honeypot{% endblock %}
+{% block page_eyebrow %}{{ icons.icon('target', 13) }} Leurre actif{% endblock %}
+{% block page_title %}Honeypot — Détection d'intrusion{% endblock %}
+{% block page_subtitle %}<div class="page-subtitle">Serveurs leurres HTTP en écoute sur des ports où aucun service légitime n'existe</div>{% endblock %}
+
+{% block topbar_actions %}
+<button class="btn btn-ghost" onclick="loadHoneypotData()">{{ icons.icon('refresh', 15) }} Rafraîchir</button>
+{% endblock %}
+
+{% block content %}
+
+<div class="info-banner" style="margin-bottom: var(--sp-5);">
+    {{ icons.icon('shield', 16) }} Toute connexion à un honeypot est par définition suspecte : aucun service
+    légitime n'écoute normalement sur ces ports. Chaque capture ci-dessous déclenche automatiquement une
+    alerte critique visible sur la page <a href="/alerts" style="color: var(--info); text-decoration: underline;">Alertes</a>.
+</div>
+
+<div class="grid grid-3" style="margin-bottom: var(--sp-5);">
+    <div class="stat-card">
+        <div class="stat-head"><span class="stat-label">Ports surveillés</span><span class="stat-icon">{{ icons.icon('server', 15) }}</span></div>
+        <div class="stat-value" id="honeypot-ports">—</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-head"><span class="stat-label">Connexions captées</span><span class="stat-icon">{{ icons.icon('alert-triangle', 15) }}</span></div>
+        <div class="stat-value critical" id="honeypot-count">—</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-head"><span class="stat-label">Statut</span><span class="stat-icon">{{ icons.icon('zap', 15) }}</span></div>
+        <div class="stat-value" id="honeypot-status" style="font-size:1rem;">—</div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <span class="card-title">{{ icons.icon('target') }} Connexions captées</span>
+        <span class="badge badge-ok"><span class="pulse-dot"></span> Temps réel</span>
+    </div>
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th>Heure</th>
+                    <th>Adresse IP</th>
+                    <th>Port</th>
+                    <th>Méthode</th>
+                    <th>Chemin demandé</th>
+                    <th>User-Agent</th>
+                </tr>
+            </thead>
+            <tbody id="honeypot-table-body">
+                <tr><td colspan="6" class="empty-state">Aucune connexion captée pour le moment...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/honeypot.js') }}"></script>
+{% endblock %}

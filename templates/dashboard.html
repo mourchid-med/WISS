@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% import '_icons.html' as icons %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block page_eyebrow %}{{ icons.icon('grid', 13) }} Surveillance{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_subtitle %}
+    <div class="page-subtitle">Dernier scan : <span id="scan-time" class="mono">—</span></div>
+{% endblock %}
+
+{% block topbar_actions %}
+<button id="btn-simulate" class="btn btn-danger-outline" onclick="simulateEvilTwin()">
+    {{ icons.icon('flask', 15) }} Simuler Evil Twin
+</button>
+<a href="/export/pdf" class="btn btn-primary">
+    {{ icons.icon('download', 15) }} Exporter le rapport
+</a>
+{% endblock %}
+
+{% block content %}
+
+<div id="sim-banner" class="info-banner">
+    {{ icons.icon('zap', 16) }} Mode démonstration — aucune carte Wi-Fi détectée sur cette machine, les données affichées sont simulées.
+</div>
+
+<div id="alert-box" class="alert-banner">
+    {{ icons.icon('alert-triangle', 17) }} Anomalie détectée sur le réseau — consultez la page Alertes pour le détail.
+</div>
+
+<div class="grid grid-3" style="margin-bottom: var(--sp-5);">
+    <div class="stat-card">
+        <div class="stat-head">
+            <span class="stat-label">Réseaux détectés</span>
+            <span class="stat-icon">{{ icons.icon('wifi', 15) }}</span>
+        </div>
+        <div class="stat-value" id="stat-networks">—</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-head">
+            <span class="stat-label">Anomalies (cycle)</span>
+            <span class="stat-icon">{{ icons.icon('alert-triangle', 15) }}</span>
+        </div>
+        <div class="stat-value critical" id="stat-anomalies">—</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-head">
+            <span class="stat-label">Statut scanner</span>
+            <span class="stat-icon" id="stat-status-icon">{{ icons.icon('zap', 15) }}</span>
+        </div>
+        <div class="stat-value brand" style="font-size: 1.05rem;" id="stat-status">Actif</div>
+    </div>
+</div>
+
+<div class="grid grid-dashboard">
+    <div class="card">
+        <div class="card-header">
+            <span class="card-title">{{ icons.icon('shield') }} Score global de sécurité</span>
+        </div>
+        <div class="hero-score">
+            <div class="hero-ring">
+                <svg viewBox="0 0 160 160" width="168" height="168">
+                    <circle cx="80" cy="80" r="70" fill="none" stroke="var(--border)" stroke-width="10"/>
+                    <circle id="score-ring" cx="80" cy="80" r="70" fill="none" stroke="var(--brand)" stroke-width="10"
+                            stroke-linecap="round" stroke-dasharray="439.8" stroke-dashoffset="439.8"
+                            style="transition: stroke-dashoffset 0.6s var(--ease), stroke 0.4s var(--ease);"/>
+                </svg>
+                <div>
+                    <div class="hero-ring-value" id="score-val">--</div>
+                    <div class="hero-ring-max">/ 100</div>
+                </div>
+            </div>
+            <div class="hero-status" id="hero-status">
+                <span class="pulse-dot"></span> En attente du premier cycle de scan
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <span class="card-title">{{ icons.icon('chart-line') }} Tendance récente</span>
+        </div>
+        <canvas id="trendChart" height="90"></canvas>
+    </div>
+</div>
+
+<div class="grid grid-2" style="margin-top: var(--sp-5);">
+    <div class="card">
+        <div class="card-header">
+            <span class="card-title">{{ icons.icon('wifi') }} Réseaux à portée (<span id="net-count">0</span>)</span>
+            <a href="/networks" class="btn btn-ghost" style="padding: 6px 10px; font-size: 0.78rem;">Voir tout {{ icons.icon('arrow-right', 14) }}</a>
+        </div>
+        <div class="table-scroll">
+            <table>
+                <thead><tr><th>SSID</th><th>Signal</th><th>Score</th><th>Statut</th></tr></thead>
+                <tbody id="network-table-body">
+                    <tr><td colspan="4" class="empty-state">En attente du premier scan...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <span class="card-title">{{ icons.icon('bell') }} Journal d'évènements</span>
+            <a href="/alerts" class="btn btn-ghost" style="padding: 6px 10px; font-size: 0.78rem;">Voir tout {{ icons.icon('arrow-right', 14) }}</a>
+        </div>
+        <div class="feed" id="log-feed" style="height: 230px;">
+            <span class="feed-line system">[SYSTEM] Connexion au flux d'analyse en direct...</span>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='chart.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}
